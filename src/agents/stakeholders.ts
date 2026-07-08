@@ -33,7 +33,11 @@ For each person, provide:
 
 IMPORTANT: Do not fabricate names. There is no minimum count — if web_search cannot surface a
 real, verifiable person for a slot, skip it rather than inventing one. A short, fully-verified
-list is much more useful than a padded one with invented entries.`;
+list is much more useful than a padded one with invented entries.
+
+You MUST actually call web_search multiple times before writing your final answer — do not
+write a placeholder or "starting searches" response as your answer; the only text you write
+should be your final, complete result after the searches are done.`;
 
 const StakeholderSchema = z.object({
   group: z.enum([
@@ -56,29 +60,20 @@ const StakeholdersOutputSchema = z.object({
 
 export type StakeholdersOutput = z.infer<typeof StakeholdersOutputSchema>;
 
-export async function runStakeholders(
-  scope: Scope,
-  corpus: Doc[],
-  landscape: Landscape
-): Promise<StakeholdersOutput> {
-  const companiesList = landscape.competitors
-    .map((c) => `- ${c.name}: ${c.servicesOverlap ?? ""}`)
-    .join("\n");
+// NOTE: deliberately NOT using anthropic.messages.parse() — when the model interleaves
+// thinking/tool-use turns, it can emit several JSON-shaped text blocks (an early "starting
+// searches" stub, then the real final answer), and the SDK's parse() helper takes the FIRST
+// text block as parsed_output instead of the last. We call messages.create() and parse the
+// last text block ourselves.
+const outputFormat = zodOutputFormat(StakeholdersOutputSchema);
 
-  const corpusText = corpus
-    .slice(0, 40)
-    .map((d) => `SOURCE: ${d.title}\nURL: ${d.url}\n${d.text.slice(0, 600)}`)
-    .join("\n\n---\n\n");
-
-  const res = await anthropic.messages.parse({
+async function callOnce(scope: Scope, companiesList: string, corpusText: string) {
+  const res = await anthropic.messages.create({
     model: MODELS.chapter,
     max_tokens: 16000,
     thinking: { type: "enabled", budget_tokens: 6000 },
     tools: [{ type: "web_search_20250305", name: "web_search", max_uses: 20 }],
-    output_config: {
-      effort: "medium",
-      format: zodOutputFormat(StakeholdersOutputSchema),
-    },
+    output_config: { effort: "max", format: outputFormat },
     system: [
       { type: "text", text: SYSTEM_INSTRUCTIONS },
       {
@@ -100,7 +95,35 @@ export async function runStakeholders(
     ],
   });
 
-  if (!res.parsed_output)
-    throw new Error("Stakeholders agent returned no structured output");
-  return res.parsed_output;
+  const searched = res.content.some((b: any) => b.type === "server_tool_use" || b.type === "web_search_tool_result");
+  const textBlocks = res.content.filter((b: any) => b.type === "text") as any[];
+  const lastText = textBlocks[textBlocks.length - 1]?.text;
+  const parsed = lastText ? (outputFormat as any).parse(lastText) : null;
+  return { searched, parsed: parsed as StakeholdersOutput | null };
+}
+
+export async function runStakeholders(
+  scope: Scope,
+  corpus: Doc[],
+  landscape: Landscape
+): Promise<StakeholdersOutput> {
+  const companiesList = landscape.competitors
+    .map((c) => `- ${c.name}: ${c.servicesOverlap ?? ""}`)
+    .join("\n");
+
+  const corpusText = corpus
+    .slice(0, 40)
+    .map((d) => `SOURCE: ${d.title}\nURL: ${d.url}\n${d.text.slice(0, 600)}`)
+    .join("\n\n---\n\n");
+
+  // The model occasionally skips web_search and answers empty on the first try; retry once
+  // if that happens before accepting an empty (but honestly-searched) result.
+  let last: { searched: boolean; parsed: StakeholdersOutput | null } | null = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    last = await callOnce(scope, companiesList, corpusText);
+    if (last.searched) break;
+  }
+
+  if (!last?.parsed) throw new Error("Stakeholders agent returned no structured output");
+  return last.parsed;
 }
