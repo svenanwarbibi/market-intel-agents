@@ -6,6 +6,7 @@ import { parseScope } from "../scope.js";
 import { gatherLandscapeCorpus } from "../ingest/landscape-sources.js";
 import { runLandscape } from "../agents/landscape.js";
 import { runMarketFit } from "../agents/marketfit.js";
+import { runStakeholders } from "../agents/stakeholders.js";
 import { MODELS } from "../lib/anthropic.js";
 import { persistDocuments, persistChapter, finishJob } from "../lib/persist.js";
 import { buildReportXlsx } from "../lib/report.js";
@@ -53,12 +54,22 @@ async function process(job: { id: string; scope: any }) {
     console.error("  Market-Fit step failed (landscape kept):", e);
   }
 
+  // Chapter 7 — Stakeholder Map (best-effort; independent of Market-Fit's outcome).
+  let stakeholders: any = undefined;
+  try {
+    stakeholders = await runStakeholders(scope, corpus, landscape);
+    await persistChapter(job.id, 7, stakeholders, MODELS.chapter, [], docIdMap);
+    console.log(`  + Stakeholders: ${stakeholders.stakeholders.length} found.`);
+  } catch (e) {
+    console.error("  Stakeholders step failed (landscape/market-fit kept):", e);
+  }
+
   await finishJob(job.id, "done");
   console.log(`✓ Job ${job.id} done — ${corpus.length} docs.`);
 
   // Email the full results as an Excel workbook (best-effort).
   try {
-    const xlsx = await buildReportXlsx({ scope, corpus, landscape, marketfit });
+    const xlsx = await buildReportXlsx({ scope, corpus, landscape, marketfit, stakeholders });
     const title = (scope as any).verticals?.join(", ") || message || "Research run";
     const slug = (title.replace(/[^a-zA-Z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "report").slice(0, 40);
     const day = new Date().toISOString().slice(0, 10);

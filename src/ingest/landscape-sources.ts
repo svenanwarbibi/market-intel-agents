@@ -35,8 +35,8 @@ function editionsFor(scope: Scope): Edition[] {
   return byCeid.size ? [...byCeid.values()] : [DEFAULT_EDITION];
 }
 
-const PER_FEED = 8;
-const MAX_DOCS = 60;
+const PER_FEED = 10;
+const MAX_DOCS = 80;
 const RECENCY = "when:1y"; // 30d was far too narrow and starved the corpus.
 
 function googleNews(term: string, ed: Edition): string {

@@ -7,3 +7,5 @@ dist/
 
 # IC-3 internal offering reference (keep local, do not publish)
 src/agents/ic3_offering_reference.md
+.vercel
+.env*

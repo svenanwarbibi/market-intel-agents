@@ -39,7 +39,7 @@ export type Landscape = z.infer<typeof LandscapeSchema>;
 
 const SYSTEM = `You are the Landscape Analysis agent (Chapter 1) of a market-intelligence pipeline.
 From the supplied corpus, map the competitive and adjacent playing field for the requested scope:
-- Build a competitor list and classify each by archetype. Aim to identify at least 10 competitors relevant to the requested vertical, drawing on the corpus and well-known European market players; provide fewer only if the vertical is genuinely too narrow to support ten.
+- Build a competitor list and classify each by archetype. Aim to identify at least 20 competitors relevant to the requested vertical, drawing on the corpus and well-known European market players; provide fewer only if the vertical is genuinely too narrow to support twenty.
 - Identify white space the buyer's offering could occupy.
 - Size the addressable market with an explicit confidence band and the basis for the estimate.
 
