@@ -27,7 +27,7 @@ create unique index if not exists documents_job_hash_idx on documents(job_id, ha
 create table if not exists chapter_outputs (
   id uuid primary key default gen_random_uuid(),
   job_id uuid not null references research_jobs(id) on delete cascade,
-  chapter int not null check (chapter between 1 and 6),
+  chapter int not null check (chapter between 1 and 7),
   payload jsonb not null,
   model text,
   token_cost bigint,
