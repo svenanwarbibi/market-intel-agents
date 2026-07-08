@@ -9,7 +9,11 @@
   "scripts": {
     "job": "tsx src/worker/run-job.ts",
     "typecheck": "tsc --noEmit",
-    "poll": "tsx src/worker/poll.ts"
+    "poll": "tsx src/worker/poll.ts",
+    "seed-companies": "tsx src/worker/seed-target-companies.ts",
+    "sync-companies": "tsx src/worker/sync-target-companies.ts",
+    "stakeholder-research": "tsx src/worker/stakeholder-research.ts",
+    "stakeholder-export": "tsx src/worker/export-stakeholder-map.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.104.2",

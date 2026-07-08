@@ -44,3 +44,37 @@ create table if not exists claims (
   confidence real,
   document_id uuid references documents(id)
 );
+
+-- Stakeholder-Recherche-Modul — independent of research_jobs/chapter_outputs.
+-- A maintained target-account list (25 Packaging/FMCG/Beverage companies in DACH/EU)
+-- with structured, sourced, manually-correctable stakeholder contacts.
+create table if not exists target_companies (
+  id uuid primary key default gen_random_uuid(),
+  name text not null,
+  website text,
+  industry text,
+  geography text,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists stakeholder_contacts (
+  id uuid primary key default gen_random_uuid(),
+  company_id uuid not null references target_companies(id) on delete cascade,
+  name text not null,
+  title_raw text not null,
+  title_normalized text not null check (title_normalized in (
+    'Head of Innovation', 'Head of Product Development', 'Head of R&D', 'Head of Packaging Innovation'
+  )),
+  source_url text not null,
+  source_type text not null check (source_type in (
+    'company_website','press_release','trade_press','industry_association',
+    'conference_speaker_list','patent_database','other'
+  )),
+  confidence text not null check (confidence in ('high','medium','low')),
+  researched_at timestamptz not null default now(),
+  notes text,
+  is_manual boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index if not exists stakeholder_contacts_company_idx on stakeholder_contacts(company_id);
