@@ -4,7 +4,7 @@ import { anthropic, MODELS } from "../lib/anthropic.js";
 import type { Scope } from "../scope.js";
 import type { Doc } from "../ingest/landscape-sources.js";
 
-// Chapter 1 — Landscape Analysis (IC-3 Module 1). Output schema with enforced citations.
+// Chapter 1 — Landscape Analysis. Output schema with enforced citations.
 const Claim = z.object({
   statement: z.string(),
   documentId: z.string(), // MUST be the id of a Doc in the corpus

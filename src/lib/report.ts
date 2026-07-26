@@ -6,9 +6,8 @@ export async function buildReportXlsx(args: {
   corpus: any[];
   landscape: any;
   marketfit?: any;
-  stakeholders?: any;
 }): Promise<Buffer> {
-  const { scope, corpus, landscape, marketfit, stakeholders } = args;
+  const { scope, corpus, landscape, marketfit } = args;
   const wb = new ExcelJS.Workbook();
   wb.creator = "Market Intel";
   wb.created = new Date();
@@ -173,30 +172,6 @@ export async function buildReportXlsx(args: {
     .sort((a: any, b: any) => (b.opportunityCount ?? 0) - (a.opportunityCount ?? 0))
     .forEach((h: any) => heat.addRow({ o: h.offeringName, n: h.opportunityCount, a: h.avgComposite }));
   header(heat);
-
-  // ── Stakeholders ──────────────────────────────────────────────────────────────
-  if (stakeholders?.stakeholders?.length) {
-    const wsSt = wb.addWorksheet("Stakeholders");
-    wsSt.columns = [
-      { header: "Group", key: "group", width: 30 },
-      { header: "Name", key: "name", width: 22 },
-      { header: "Title", key: "title", width: 28 },
-      { header: "Organisation", key: "organisation", width: 28 },
-      { header: "Reference URL", key: "referenceUrl", width: 50 },
-      { header: "Relevance Rationale", key: "rationale", width: 50 },
-    ];
-    (stakeholders.stakeholders as any[]).forEach((s) =>
-      wsSt.addRow({
-        group: s.group,
-        name: s.name,
-        title: s.title,
-        organisation: s.organisation,
-        referenceUrl: s.referenceUrl,
-        rationale: s.rationale,
-      }));
-    wrap(wsSt, ["rationale"]);
-    header(wsSt);
-  }
 
   const buf = await wb.xlsx.writeBuffer();
   return Buffer.from(buf as any);
