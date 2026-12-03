@@ -9,12 +9,12 @@ import type { Doc } from "../ingest/landscape-sources.js";
 import type { Landscape } from "./landscape.js";
 
 const __dirname = fileURLToPath(new URL(".", import.meta.url));
-const OFFERING = readFileSync(join(__dirname, "ic3_offering_reference.md"), "utf-8");
+const OFFERING = readFileSync(join(__dirname, "offering_reference.md"), "utf-8");
 
-const SYSTEM_INSTRUCTIONS = `You are the IC-3 Market-Fit Analyst (Chapter 6).
+const SYSTEM_INSTRUCTIONS = `You are the Market-Fit Analyst (Chapter 6).
 
 You will receive:
-1. IC-3 OFFERING REFERENCE — full portfolio with scoring rules (§5.2), geography weights (§4), signal taxonomy (§3), and conversation-starter rules (§6).
+1. OFFERING REFERENCE — full portfolio with scoring rules (§5.2), geography weights (§4), signal taxonomy (§3), and conversation-starter rules (§6).
 2. RESEARCH DATA — the landscape analysis plus source corpus for this job.
 
 SCORING FORMULA (§5.2):
@@ -22,7 +22,7 @@ SCORING FORMULA (§5.2):
   All sub-scores: 0.0–1.0. geographicWeight from §4. recency_bonus: +0.05 if signal is ≤30 days old, else 0.
 
 For each organisation identified in the landscape:
-- List matched IC-3 offerings (exact offering names from the reference)
+- List matched offerings (exact offering names from the reference)
 - Score each using the formula above
 - Flag lowHangingFruit = true if composite ≥ 0.65
 - Write a conversation starter (max 2 sentences, follow §6 rules)
@@ -87,7 +87,7 @@ export async function runMarketFit(
       { type: "text", text: SYSTEM_INSTRUCTIONS },
       {
         type: "text",
-        text: `IC-3 OFFERING REFERENCE:\n\n${OFFERING}`,
+        text: `OFFERING REFERENCE:\n\n${OFFERING}`,
         cache_control: { type: "ephemeral" },
       },
       {
@@ -99,7 +99,7 @@ export async function runMarketFit(
     messages: [
       {
         role: "user",
-        content: `Scope: ${JSON.stringify(scope)}\n\nProduce the IC-3 market-fit analysis for this scope.`,
+        content: `Scope: ${JSON.stringify(scope)}\n\nProduce the market-fit analysis for this scope.`,
       },
     ],
   });
